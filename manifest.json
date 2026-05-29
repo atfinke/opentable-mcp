@@ -1,0 +1,66 @@
+{
+  "manifest_version": "0.3",
+  "name": "opentable-mcp",
+  "display_name": "OpenTable Search MCP",
+  "version": "0.1.0",
+  "description": "MCP server for OpenTable read-only restaurant search and availability, built from observed web traffic.",
+  "long_description": "Local, read-only MCP server for OpenTable built from observed (logged-out) web traffic. Resolves places and cuisines, discovers nearby restaurants with rich metadata, and checks table availability for one or many restaurants across one or many days. It does not book. Because OpenTable is behind Akamai bot protection, the server replays a captured browser cookie jar (which carries the validated _abck cookie) and refreshes the per-page-load CSRF token and Apollo persisted-query hashes from the live site.",
+  "author": {
+    "name": "Andrew Finke"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "OPENTABLE_COOKIE": "${user_config.cookie}",
+        "OPENTABLE_CSRF_TOKEN": "${user_config.csrf_token}",
+        "OPENTABLE_DEFAULT_LATITUDE": "${user_config.default_latitude}",
+        "OPENTABLE_DEFAULT_LONGITUDE": "${user_config.default_longitude}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "opentable_autocomplete", "description": "Resolve a place/cuisine/restaurant term to search anchors near a lat/long." },
+    { "name": "opentable_list_regions", "description": "List metro and macro (sub-region) geography with ids and restaurant counts." },
+    { "name": "opentable_nearby_restaurants", "description": "Discover restaurants near a lat/long with rich metadata." },
+    { "name": "opentable_restaurant_availability", "description": "Check time slots for one or more restaurants on a date/time/party size." },
+    { "name": "opentable_multi_day_availability", "description": "Scan a restaurant's availability across many days." },
+    { "name": "opentable_session_status", "description": "Inspect or refresh the OpenTable session and bot-protection cookie state." }
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20.18.0" }
+  },
+  "user_config": {
+    "cookie": {
+      "type": "string",
+      "title": "Captured Cookie Header",
+      "description": "Full Cookie header from a logged-out opentable.com browser session (must include _abck, bm_sz, ak_bmsc, OT-SessionId).",
+      "sensitive": true,
+      "required": false
+    },
+    "csrf_token": {
+      "type": "string",
+      "title": "CSRF Token",
+      "description": "The x-csrf-token UUID captured alongside the cookies (optional).",
+      "sensitive": true,
+      "required": false
+    },
+    "default_latitude": {
+      "type": "string",
+      "title": "Default Search Latitude",
+      "description": "Optional default search center latitude.",
+      "required": false
+    },
+    "default_longitude": {
+      "type": "string",
+      "title": "Default Search Longitude",
+      "description": "Optional default search center longitude.",
+      "required": false
+    }
+  }
+}
