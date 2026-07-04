@@ -25,13 +25,13 @@ export const OPERATIONS: readonly OpenTableOperation[] = [
   "RestaurantsMessages",
 ];
 
-/** Last-known-good hashes from bundle `/static/cfe/15/` (captured 2026-05). */
+/** Last-known-good hashes from live profile traffic (captured 2026-07). */
 export const FALLBACK_APQ_HASHES: Record<OpenTableOperation, string> = {
   Autocomplete: "fe1d118abd4c227750693027c2414d43014c2493f64f49bcef5a65274ce9c3c3",
   LocationPicker: "0874f3998d8c3bf2a59575a27850342d1326e071cfd1366957bd1caecb2a2fd8",
-  RestaurantsAvailability: "cbcf4838a9b399f742e3741785df64560a826d8d3cc2828aa01ab09a8455e29e",
+  RestaurantsAvailability: "436770d3236803f6bb7e8bdfc7b617a582026235c1a6af52297ab63fed08aa0c",
   RestaurantMultiDayAvailability:
-    "e205414868b1d28d99f1f6a97693423f478dc95f5b8d6cdebb185fc0ec4ad0f6",
+    "f7e540d91ca027a239490640a04ea34866c05f1c37fc3ab1049c076a4e1b69b0",
   NoAvailabilityRestaurants: "63dd75293fa235eb5071dffa0b7d98d4b545726877d81d7935e6925a6be9c085",
   RestaurantsMessages: "9f6f582f1444c0a005c15191cf2a605d8ad96de88a21c55b4869c9a3cf2dd1d1",
 };

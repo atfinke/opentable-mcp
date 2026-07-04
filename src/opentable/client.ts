@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import { GQL_PATH, OPENTABLE_ORIGIN } from "../meta.js";
@@ -35,9 +37,6 @@ import {
 
 type FetchImpl = typeof globalThis.fetch;
 
-/** The default availability-context token observed for fresh anonymous sessions. */
-const DEFAULT_AVAILABILITY_TOKEN = "eyJ2IjozLCJtIjoxLCJwIjowLCJzIjowLCJuIjowfQ";
-
 const PRIVILEGED_ACCESS = [
   "UberOneDiningProgram",
   "VisaDiningProgram",
@@ -67,6 +66,11 @@ const PROFILE_CONTEXT: PageContext = {
   pageType: "restprofilepage",
   queryTimeout: 2000,
   referer: `${OPENTABLE_ORIGIN}/`,
+};
+
+const PROFILE_AVAILABILITY_CONTEXT: PageContext = {
+  ...PROFILE_CONTEXT,
+  queryTimeout: 5500,
 };
 
 export interface OpenTableClientOptions {
@@ -235,7 +239,7 @@ export class OpenTableClient {
     const chrome = session.userAgent.match(/Chrome\/(\d+)/);
     if (chrome) {
       const v = chrome[1];
-      headers["sec-ch-ua"] = `"Chromium";v="${v}", "Google Chrome";v="${v}", "Not?A_Brand";v="24"`;
+      headers["sec-ch-ua"] = `"Google Chrome";v="${v}", "Chromium";v="${v}", "Not)A;Brand";v="24"`;
       headers["sec-ch-ua-mobile"] = "?0";
       headers["sec-ch-ua-platform"] = '"macOS"';
     }
@@ -384,27 +388,27 @@ export class OpenTableClient {
     time: string;
     partySize: number;
   }): Promise<NormalizedAvailability[]> {
-    const tokens = params.restaurantIds.map(() => DEFAULT_AVAILABILITY_TOKEN);
     const data = await this.execute(
       "RestaurantsAvailability",
       {
         onlyPop: false,
         forwardDays: 0,
         requireTimes: false,
-        requireTypes: [],
-        useCBR: false,
+        requireTypes: ["Standard", "Experience"],
         privilegedAccess: PRIVILEGED_ACCESS,
         restaurantIds: params.restaurantIds,
-        restaurantAvailabilityTokens: tokens,
+        restaurantAvailabilityTokens: [],
+        loyaltyRedemptionTiers: [],
         date: params.date,
         time: params.time,
         partySize: params.partySize,
         databaseRegion: this.databaseRegion,
+        attributionToken: this.availabilityAttributionToken(params.restaurantIds),
+        correlationId: randomUUID(),
+        forwardMinutes: 210,
+        backwardMinutes: 210,
       },
-      // The SERP (/s) fires RestaurantsAvailability for its listed restaurants,
-      // so search context (Referer /s) is the browser-consistent origin and the
-      // one Akamai accepts — a bare-homepage Referer gets 403'd.
-      SEARCH_CONTEXT,
+      PROFILE_AVAILABILITY_CONTEXT,
       RestaurantsAvailabilityDataSchema,
     );
     return (data.availability ?? [])
@@ -433,12 +437,12 @@ export class OpenTableClient {
         time: params.time,
         partySize: params.partySize,
         databaseRegion: this.databaseRegion,
-        restaurantAvailabilityTokens: [DEFAULT_AVAILABILITY_TOKEN],
         loyaltyRedemptionTiers: [],
         blockDayMessageRestaurantId: params.restaurantId,
         forwardMinutes: 1440,
         backwardMinutes: 0,
         backwardTimeslots: 0,
+        correlationId: randomUUID(),
         restaurantIds: [params.restaurantId],
         forwardTimeslots: 5,
       },
@@ -507,6 +511,13 @@ export class OpenTableClient {
       for (const r of list.restaurants ?? []) cards.push(r);
     }
     return cards;
+  }
+
+  private availabilityAttributionToken(restaurantIds: number[]): string {
+    const timestamp = new Date(this.now()).toISOString().slice(0, 19);
+    const encodedTimestamp = encodeURIComponent(timestamp);
+    const encodedRestaurants = encodeURIComponent(restaurantIds.join(","));
+    return `x=${encodedTimestamp}&c=1&pt1=1&pt2=1&er=${encodedRestaurants}`;
   }
 }
 
@@ -577,4 +588,3 @@ export function applyOffset(baseTime: string, offsetMinutes: number): string {
   const mm = clamped % 60;
   return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 }
-

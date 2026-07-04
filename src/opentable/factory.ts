@@ -66,7 +66,7 @@ export function createSessionProvider(config: OpenTableConfig): {
         origin: OPENTABLE_ORIGIN,
         channel: config.browserChannel,
         headless: !config.headlessHeadful,
-        offscreen: true,
+        offscreen: config.browserOffscreen,
         userDataDir: config.browserProfileDir,
         navigateTimeoutMs: config.request.timeoutMs * 3,
       }),
